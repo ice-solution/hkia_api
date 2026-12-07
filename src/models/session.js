@@ -71,6 +71,11 @@ const sessionSchema = new Schema(
       type: Schema.Types.Mixed,
       default: null,
     },
+    printStatus: {
+      type: String,
+      enum: ['pending', 'printed', 'failed', null],
+      default: null,
+    },
   },
   { timestamps: true }
 );

@@ -40,7 +40,7 @@ const buildQuery = () => {
 const renderRows = (items) => {
   const tbody = document.getElementById('rows');
   if (!items.length) {
-    tbody.innerHTML = '<tr><td colspan="8" class="muted">沒有符合的記錄</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="muted">沒有符合的記錄</td></tr>';
     return;
   }
 
@@ -49,6 +49,8 @@ const renderRows = (items) => {
       const image = item.image_url
         ? `<a href="${escapeHtml(item.image_url)}" target="_blank" rel="noopener"><img class="thumb" src="${escapeHtml(item.image_url)}" alt="design" /></a>`
         : '<span class="muted">—</span>';
+      const printStatus = item.print_status || '—';
+      const printClass = item.print_status || '';
 
       return `
         <tr>
@@ -63,6 +65,7 @@ const renderRows = (items) => {
           </td>
           <td>${escapeHtml(item.scent_selected)}</td>
           <td><span class="status ${escapeHtml(item.design_status)}">${escapeHtml(item.design_status)}</span></td>
+          <td><span class="status ${escapeHtml(printClass)}">${escapeHtml(printStatus)}</span></td>
           <td>${escapeHtml(item.device_id)}</td>
           <td>${escapeHtml(item.location)}</td>
           <td>${image}</td>
@@ -112,5 +115,5 @@ document.getElementById('nextBtn').addEventListener('click', async () => {
 
 loadSessions().catch((error) => {
   document.getElementById('rows').innerHTML =
-    `<tr><td colspan="8" class="muted">${escapeHtml(error.message)}</td></tr>`;
+    `<tr><td colspan="9" class="muted">${escapeHtml(error.message)}</td></tr>`;
 });

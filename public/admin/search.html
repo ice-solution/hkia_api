@@ -36,9 +36,15 @@
             <input type="date" name="date" id="date" />
             <input type="search" name="q" placeholder="搜尋 reference / from / device..." />
             <select name="design_status">
-              <option value="">全部狀態</option>
+              <option value="">全部 design</option>
               <option value="completed">completed</option>
               <option value="incomplete">incomplete</option>
+            </select>
+            <select name="print_status">
+              <option value="">全部 print</option>
+              <option value="pending">pending</option>
+              <option value="printed">printed</option>
+              <option value="failed">failed</option>
             </select>
             <select name="scent_selected">
               <option value="">全部香味</option>
@@ -57,7 +63,8 @@
                   <th>Reference</th>
                   <th>From / To</th>
                   <th>香味</th>
-                  <th>狀態</th>
+                  <th>Design</th>
+                  <th>Print</th>
                   <th>Device</th>
                   <th>Location</th>
                   <th>圖片</th>
@@ -65,7 +72,7 @@
               </thead>
               <tbody id="rows">
                 <tr>
-                  <td colspan="8" class="muted">載入中...</td>
+                  <td colspan="9" class="muted">載入中...</td>
                 </tr>
               </tbody>
             </table>

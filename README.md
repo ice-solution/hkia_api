@@ -1,6 +1,6 @@
 # Session API 服務
 
-HKIA Session API：遊戲開始建立 session、最終一次提交資料＋圖片，並提供 Admin Dashboard。
+HKIA Session API：遊戲 session、圖片上傳、print queue、Printer WebSocket、Admin Dashboard。
 
 ## 需求
 
@@ -10,12 +10,9 @@ HKIA Session API：遊戲開始建立 session、最終一次提交資料＋圖�
 ## 環境設定
 
 1. 複製 `env.example` 為 `.env`
-2. 設定下列環境變數：
-   - `PORT`：API 監聽 port，預設 `3000`
-   - `MONGODB_URI`：MongoDB 連線字串
-   - `DOMAIN`：對外網域（用於 `share_url` / `image_url`）
-   - `ADMIN_USERNAME` / `ADMIN_PASSWORD`：Admin 登入帳密
-   - `JWT_SECRET`：Admin JWT 密鑰
+2. 設定：
+   - `PORT`、`MONGODB_URI`、`DOMAIN`
+   - `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `JWT_SECRET`
 
 ## 啟動
 
@@ -24,72 +21,94 @@ npm install
 npm run dev
 ```
 
-- Admin Panel：`http://localhost:{PORT}/admin/`
-- 圖片會儲存在專案根目錄 `uploads/`。Production 可將此目錄 mount 到 bucket。
+- Admin：`http://localhost:{PORT}/admin/`
+- Printer WS path：`/printer-ws?location=YOUR_LOCATION`
 
-## Client Flow
+## Client / Print Flow
 
 ```text
-1. 遊戲開始
-   POST /sessions/start
-   body: { device_id, location }
+1. POST /sessions/start
+   { device_id, location }
    → session_id, design_status=incomplete
 
-2. 完成遊戲後一次提交
-   POST /sessions  (multipart/form-data)
-   fields: session_id, from, to, message, scent_selected,
-           print_data(JSON string), image, lang?
-   → 寫入資料＋圖片，自動 design_status=completed
+2. POST /sessions (multipart)
+   session_id + from/to/message/scent_selected/print_data + image
+   → design_status=completed
+   → print_status=pending
+   → 自動推送 WS event: print_job（完整 session object）
 
-3. 查詢
-   GET /?session_id=...
+3. Printer device
+   - 長連 WS：訂閱自己的 location，收 print_job
+   - 兼用 REST 輪詢：GET /print-queue?location=...&status=pending
+
+4. 列印結果（建議用 REST，最穩定可重試）
+   POST /print-queue/status
+   { session_id, print_status: "printed" | "failed" }
+
+5. 當機重印
+   POST /print-queue
+   { session_id }
+   → print_status=pending，再推一次 print_job
 ```
 
-## API 說明
+### 為什麼回報用 REST？
 
-### 1. Start Session（遊戲開始）
+WebSocket 適合即時推送新單；但「列印完成」用 REST 最穩——斷線可重試、易對帳、唔會因為 socket drop 而丟狀態。WS 仍會廣播 `print_status_updated` 做即時同步。
 
-- **Method**: `POST /sessions/start`
-- **Body**:
-  ```json
-  {
-    "device_id": "device-abc-123",
-    "location": "HKIA T1"
-  }
-  ```
-- **Response**：`session_id`、`reference_no`、`design_status: "incomplete"` 等
+## Print Status
 
-### 2. Commit Session（最終提交，含圖片）
+| status | 意思 |
+|--------|------|
+| `pending` | 等待列印／在 queue |
+| `printed` | 已列印 |
+| `failed` | 列印失敗 |
 
-- **Method**: `POST /sessions`
-- **Content-Type**: `multipart/form-data`
-- **Fields**:
-  - `session_id`（必填，來自 start）
-  - `from` / `to` / `message`
-  - `scent_selected`：`1` / `2` / `3`
-  - `print_data`：JSON object 字串，例如 `{"template":"default","copies":1}`
-  - `image`：圖片檔（jpeg/png/webp/gif，上限 10MB）
-  - `lang`：可選，預設沿用 start 或 `zh`
-- **說明**：成功後自動將 `design_status` 設為 `completed`。已 completed 的 session 不可再提交（409）。
+`design_status=completed` 只代表用戶玩完並提交；真正印完睇 `print_status`。
 
-### 3. 查詢 Session
+## Print Queue API
 
-- **Method**: `GET /?session_id={SESSION_ID}`
+- `GET /print-queue?location={id}&status=pending|printed|failed|all`
+- `POST /print-queue` body: `{ "session_id": "..." }`（入 queue／重印）
+- `POST /print-queue/status` body: `{ "session_id": "...", "print_status": "printed" }`
 
-靜態檔案路徑：`GET /uploads/{filename}`
+## Printer WebSocket（Socket.IO）
 
-## Admin Panel
+- URL：`http://{host}:{port}` ，path：`/printer-ws`
+- Query：`location`（必填）
+- Events（server → device）：
+  - `subscribed`：`{ location }`
+  - `print_job`：完整 session object
+  - `print_status_updated`：完整 session object
 
-- 登入頁：`/admin/`
-- Dashboard：每日玩家人數（device_id 去重）、場次、香味 1–3 趨勢圖（7 / 14 / 30 日，香港時區）
-- Search：按日期／狀態／香味／關鍵字查每日 record
+Browser / Node 例子：
 
-### Admin API
+```js
+import { io } from 'socket.io-client';
 
-- `POST /api/admin/login` → `{ username, password }` → JWT
-- `GET /api/admin/dashboard?range=7|14|30`（需 Bearer token）
-- `GET /api/admin/sessions?date=&q=&design_status=&scent_selected=&page=&limit=`（需 Bearer token）
+const socket = io('http://localhost:5779', {
+  path: '/printer-ws',
+  query: { location: 'HKIA T1' },
+});
 
-## Postman 測試
+socket.on('subscribed', console.log);
+socket.on('print_job', (session) => {
+  // 列印 session...
+  // 完成後 call POST /print-queue/status
+});
+```
 
-匯入 `hkia_api.postman_collection.json` 即可測試以上端點。
+## Session API
+
+- `POST /sessions/start`
+- `POST /sessions`（multipart commit）
+- `GET /?session_id=...`
+
+## Admin API
+
+- `POST /api/admin/login`
+- `GET /api/admin/dashboard?range=7|14|30`
+- `GET /api/admin/sessions?...`（可篩 `print_status`）
+
+## Postman
+
+匯入 `hkia_api.postman_collection.json`。

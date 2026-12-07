@@ -208,7 +208,7 @@ select {
 
 .filters {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr 1fr auto;
+  grid-template-columns: 1.1fr 1.2fr 1fr 1fr 1fr auto;
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -279,6 +279,21 @@ th {
 .status.incomplete {
   background: #fff4e5;
   color: #9a5b00;
+}
+
+.status.pending {
+  background: #eef3ff;
+  color: #3557c6;
+}
+
+.status.printed {
+  background: #e7f7ee;
+  color: #1b7a45;
+}
+
+.status.failed {
+  background: #fdecea;
+  color: #b42318;
 }
 
 .thumb {

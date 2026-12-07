@@ -22,15 +22,10 @@
 				},
 				"url": {
 					"raw": "{{base_url}}/sessions/start",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"sessions",
-						"start"
-					]
+					"host": ["{{base_url}}"],
+					"path": ["sessions", "start"]
 				},
-				"description": "遊戲開始時建立 incomplete session。只需要 device_id、location。回傳 session_id。"
+				"description": "遊戲開始時建立 incomplete session。"
 			},
 			"response": []
 		},
@@ -42,58 +37,22 @@
 				"body": {
 					"mode": "formdata",
 					"formdata": [
-						{
-							"key": "session_id",
-							"value": "{{session_id}}",
-							"type": "text"
-						},
-						{
-							"key": "from",
-							"value": "user@example.com",
-							"type": "text"
-						},
-						{
-							"key": "to",
-							"value": "recipient@example.com",
-							"type": "text"
-						},
-						{
-							"key": "message",
-							"value": "Happy Birthday",
-							"type": "text"
-						},
-						{
-							"key": "lang",
-							"value": "zh",
-							"type": "text"
-						},
-						{
-							"key": "scent_selected",
-							"value": "1",
-							"type": "text"
-						},
-						{
-							"key": "print_data",
-							"value": "{\"template\":\"default\",\"copies\":1}",
-							"type": "text"
-						},
-						{
-							"key": "image",
-							"type": "file",
-							"src": []
-						}
+						{ "key": "session_id", "value": "{{session_id}}", "type": "text" },
+						{ "key": "from", "value": "user@example.com", "type": "text" },
+						{ "key": "to", "value": "recipient@example.com", "type": "text" },
+						{ "key": "message", "value": "Happy Birthday", "type": "text" },
+						{ "key": "lang", "value": "zh", "type": "text" },
+						{ "key": "scent_selected", "value": "1", "type": "text" },
+						{ "key": "print_data", "value": "{\"template\":\"default\",\"copies\":1}", "type": "text" },
+						{ "key": "image", "type": "file", "src": [] }
 					]
 				},
 				"url": {
 					"raw": "{{base_url}}/sessions",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"sessions"
-					]
+					"host": ["{{base_url}}"],
+					"path": ["sessions"]
 				},
-				"description": "最終提交：帶 start 時的 session_id + 資料 + 圖片。成功後自動 design_status = completed。"
+				"description": "最終提交成功後：design_status=completed、print_status=pending，並推送 WS print_job。"
 			},
 			"response": []
 		},
@@ -104,18 +63,63 @@
 				"header": [],
 				"url": {
 					"raw": "{{base_url}}/?session_id={{session_id}}",
-					"host": [
-						"{{base_url}}"
-					],
+					"host": ["{{base_url}}"],
+					"query": [{ "key": "session_id", "value": "{{session_id}}" }]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Print Queue - List",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/print-queue?location={{location}}&status=pending",
+					"host": ["{{base_url}}"],
+					"path": ["print-queue"],
 					"query": [
-						{
-							"key": "session_id",
-							"value": "{{session_id}}",
-							"description": "要查詢的 session ID"
-						}
+						{ "key": "location", "value": "{{location}}" },
+						{ "key": "status", "value": "pending", "description": "pending | printed | failed | all" }
 					]
 				},
-				"description": "透過 session_id 查詢完整 session 資料"
+				"description": "Printer device 輪詢未列印 queue（預設 pending）"
+			},
+			"response": []
+		},
+		{
+			"name": "Print Queue - Enqueue / Reprint",
+			"request": {
+				"method": "POST",
+				"header": [{ "key": "Content-Type", "value": "application/json" }],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"session_id\": \"{{session_id}}\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/print-queue",
+					"host": ["{{base_url}}"],
+					"path": ["print-queue"]
+				},
+				"description": "手動入 queue／重印：將 print_status 設為 pending 並推送 WS"
+			},
+			"response": []
+		},
+		{
+			"name": "Print Queue - Update Status",
+			"request": {
+				"method": "POST",
+				"header": [{ "key": "Content-Type", "value": "application/json" }],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"print_status\": \"printed\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/print-queue/status",
+					"host": ["{{base_url}}"],
+					"path": ["print-queue", "status"]
+				},
+				"description": "Device 列印完成／失敗後用 REST 回報（最穩定）。print_status: printed | failed | pending"
 			},
 			"response": []
 		},
@@ -123,28 +127,16 @@
 			"name": "Admin 登入",
 			"request": {
 				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					}
-				],
+				"header": [{ "key": "Content-Type", "value": "application/json" }],
 				"body": {
 					"mode": "raw",
 					"raw": "{\n  \"username\": \"admin\",\n  \"password\": \"changeme\"\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/api/admin/login",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"api",
-						"admin",
-						"login"
-					]
-				},
-				"description": "Admin 登入，取得 JWT token"
+					"host": ["{{base_url}}"],
+					"path": ["api", "admin", "login"]
+				}
 			},
 			"response": []
 		},
@@ -152,30 +144,13 @@
 			"name": "Admin Dashboard",
 			"request": {
 				"method": "GET",
-				"header": [
-					{
-						"key": "Authorization",
-						"value": "Bearer {{admin_token}}"
-					}
-				],
+				"header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
 				"url": {
 					"raw": "{{base_url}}/api/admin/dashboard?range=7",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"api",
-						"admin",
-						"dashboard"
-					],
-					"query": [
-						{
-							"key": "range",
-							"value": "7"
-						}
-					]
-				},
-				"description": "Dashboard 趨勢資料（7 / 14 / 30 日）"
+					"host": ["{{base_url}}"],
+					"path": ["api", "admin", "dashboard"],
+					"query": [{ "key": "range", "value": "7" }]
+				}
 			},
 			"response": []
 		},
@@ -183,69 +158,29 @@
 			"name": "Admin Search Sessions",
 			"request": {
 				"method": "GET",
-				"header": [
-					{
-						"key": "Authorization",
-						"value": "Bearer {{admin_token}}"
-					}
-				],
+				"header": [{ "key": "Authorization", "value": "Bearer {{admin_token}}" }],
 				"url": {
-					"raw": "{{base_url}}/api/admin/sessions?date=&q=&design_status=&scent_selected=&page=1&limit=20",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"api",
-						"admin",
-						"sessions"
-					],
+					"raw": "{{base_url}}/api/admin/sessions?date=&q=&design_status=&print_status=&scent_selected=&page=1&limit=20",
+					"host": ["{{base_url}}"],
+					"path": ["api", "admin", "sessions"],
 					"query": [
-						{
-							"key": "date",
-							"value": ""
-						},
-						{
-							"key": "q",
-							"value": ""
-						},
-						{
-							"key": "design_status",
-							"value": ""
-						},
-						{
-							"key": "scent_selected",
-							"value": ""
-						},
-						{
-							"key": "page",
-							"value": "1"
-						},
-						{
-							"key": "limit",
-							"value": "20"
-						}
+						{ "key": "date", "value": "" },
+						{ "key": "q", "value": "" },
+						{ "key": "design_status", "value": "" },
+						{ "key": "print_status", "value": "" },
+						{ "key": "scent_selected", "value": "" },
+						{ "key": "page", "value": "1" },
+						{ "key": "limit", "value": "20" }
 					]
-				},
-				"description": "搜尋每日 session records"
+				}
 			},
 			"response": []
 		}
 	],
 	"variable": [
-		{
-			"key": "base_url",
-			"value": "http://localhost:5779",
-			"type": "string"
-		},
-		{
-			"key": "session_id",
-			"value": "",
-			"type": "string"
-		},
-		{
-			"key": "admin_token",
-			"value": "",
-			"type": "string"
-		}
+		{ "key": "base_url", "value": "http://localhost:5779", "type": "string" },
+		{ "key": "session_id", "value": "", "type": "string" },
+		{ "key": "location", "value": "HKIA T1", "type": "string" },
+		{ "key": "admin_token", "value": "", "type": "string" }
 	]
 }

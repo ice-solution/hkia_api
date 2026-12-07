@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const Session = require('../models/session');
 const { formatHktIso, generateReferenceNo } = require('../utils/time');
+const { emitPrintJob } = require('../services/printerHub');
 
 const ALLOWED_SCENTS = [1, 2, 3];
 
@@ -19,6 +20,7 @@ const toSessionResponse = (session) => ({
   design_date_time: formatHktIso(session.designDateTime),
   scent_selected: session.scentSelected,
   design_status: session.designStatus,
+  print_status: session.printStatus,
   device_id: session.deviceId,
   location: session.location,
   image_url: session.imageUrl,
@@ -168,10 +170,14 @@ const commitSession = async (req, res, next) => {
     session.printData = printDataResult.value;
     session.imageUrl = imageUrl;
     session.designStatus = 'completed';
+    session.printStatus = 'pending';
     await session.save();
 
+    const payload = toSessionResponse(session);
+    emitPrintJob(session.location, payload);
+
     return res.status(200).json({
-      ...toSessionResponse(session),
+      ...payload,
       share_url: buildShareUrl(session.sessionId),
     });
   } catch (error) {

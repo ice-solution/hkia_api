@@ -190,6 +190,7 @@ const searchSessions = async (req, res, next) => {
       date,
       q,
       design_status: designStatus,
+      print_status: printStatus,
       scent_selected: scentSelected,
       page = '1',
       limit = '20',
@@ -212,6 +213,13 @@ const searchSessions = async (req, res, next) => {
         return res.status(400).json({ message: 'design_status 僅能為 incomplete 或 completed' });
       }
       filter.designStatus = designStatus;
+    }
+
+    if (printStatus) {
+      if (!['pending', 'printed', 'failed'].includes(printStatus)) {
+        return res.status(400).json({ message: 'print_status 僅能為 pending、printed 或 failed' });
+      }
+      filter.printStatus = printStatus;
     }
 
     if (typeof scentSelected !== 'undefined' && scentSelected !== '') {
