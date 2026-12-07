@@ -3,7 +3,11 @@ const Session = require('../models/session');
 const { formatHktIso, generateReferenceNo } = require('../utils/time');
 
 const ALLOWED_SCENTS = [1, 2, 3];
-const ALLOWED_STATUS = ['incomplete', 'completed'];
+
+const buildShareUrl = (sessionId) => {
+  const domain = process.env.DOMAIN || 'http://localhost:3000';
+  return `${domain}/?session_id=${sessionId}`;
+};
 
 const toSessionResponse = (session) => ({
   session_id: session.sessionId,
@@ -21,96 +25,154 @@ const toSessionResponse = (session) => ({
   print_data: session.printData,
 });
 
-const createSession = async (req, res, next) => {
-  try {
-    const {
-      from,
-      to,
-      message,
-      lang,
-      scent_selected: scentSelected,
-      device_id: deviceId,
-      location,
-      design_status: designStatus,
-      print_data: printData,
-    } = req.body;
+const parsePrintData = (raw) => {
+  if (typeof raw === 'undefined' || raw === null || raw === '') {
+    return { error: 'print_data 為必填參數' };
+  }
 
-    if (!from || !to || typeof message === 'undefined' || message === null || message === '') {
-      return res.status(400).json({
-        message: 'from、to、message 為必填參數',
+  if (typeof raw === 'object' && !Array.isArray(raw)) {
+    return { value: raw };
+  }
+
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        return { error: 'print_data 必須為 JSON object' };
+      }
+      return { value: parsed };
+    } catch (_error) {
+      return { error: 'print_data 必須為有效 JSON object' };
+    }
+  }
+
+  return { error: 'print_data 必須為 JSON object' };
+};
+
+const createSessionWithUniqueRef = async (payload) => {
+  let session = null;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const referenceNo = generateReferenceNo();
+    try {
+      session = await Session.create({
+        ...payload,
+        referenceNo,
       });
+      break;
+    } catch (error) {
+      if (error.code === 11000 && error.keyPattern?.referenceNo) {
+        continue;
+      }
+      throw error;
     }
+  }
+  return session;
+};
 
-    if (typeof scentSelected === 'undefined' || scentSelected === null || scentSelected === '') {
-      return res.status(400).json({ message: 'scent_selected 為必填參數' });
-    }
+/** 遊戲開始：只收 device_id + location，建立 incomplete session */
+const startSession = async (req, res, next) => {
+  try {
+    const { device_id: deviceId, location, lang } = req.body;
 
     if (!deviceId || !location) {
       return res.status(400).json({ message: 'device_id、location 為必填參數' });
     }
 
-    if (typeof printData === 'undefined' || printData === null) {
-      return res.status(400).json({ message: 'print_data 為必填參數' });
-    }
-
-    if (typeof printData !== 'object' || Array.isArray(printData)) {
-      return res.status(400).json({ message: 'print_data 必須為 JSON object' });
-    }
-
-    const numericScent = Number(scentSelected);
-    if (!ALLOWED_SCENTS.includes(numericScent)) {
-      return res.status(400).json({
-        message: 'scent_selected 僅能為 1、2、3 其中之一',
-      });
-    }
-
-    const status = designStatus || 'incomplete';
-    if (!ALLOWED_STATUS.includes(status)) {
-      return res.status(400).json({
-        message: 'design_status 僅能為 incomplete 或 completed',
-      });
-    }
-
     const sessionId = crypto.randomUUID().replace(/-/g, '');
-    const sessionLang = lang || 'zh';
-    const domain = process.env.DOMAIN || 'http://localhost:3000';
-    const shareUrl = `${domain}/?session_id=${sessionId}`;
-
-    let referenceNo;
-    let session;
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      referenceNo = generateReferenceNo();
-      try {
-        session = await Session.create({
-          sessionId,
-          referenceNo,
-          from,
-          to,
-          message: String(message),
-          lang: sessionLang,
-          designDateTime: new Date(),
-          scentSelected: numericScent,
-          designStatus: status,
-          deviceId,
-          location,
-          printData,
-        });
-        break;
-      } catch (error) {
-        if (error.code === 11000 && error.keyPattern?.referenceNo) {
-          continue;
-        }
-        throw error;
-      }
-    }
+    const session = await createSessionWithUniqueRef({
+      sessionId,
+      deviceId,
+      location,
+      lang: lang || 'zh',
+      designDateTime: new Date(),
+      designStatus: 'incomplete',
+    });
 
     if (!session) {
       return res.status(500).json({ message: '無法產生唯一 Reference No.，請再試一次' });
     }
 
     return res.status(201).json({
+      session_id: session.sessionId,
+      reference_no: session.referenceNo,
+      design_status: session.designStatus,
+      device_id: session.deviceId,
+      location: session.location,
+      design_date_time: formatHktIso(session.designDateTime),
+      share_url: buildShareUrl(session.sessionId),
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+/**
+ * 最終提交：帶 start 時的 session_id + 其餘欄位 + 圖片
+ * 成功後自動 design_status = completed
+ */
+const commitSession = async (req, res, next) => {
+  try {
+    const {
+      session_id: sessionId,
+      from,
+      to,
+      message,
+      lang,
+      scent_selected: scentSelected,
+      print_data: printDataRaw,
+    } = req.body;
+
+    if (!sessionId) {
+      return res.status(400).json({ message: 'session_id 為必填參數' });
+    }
+
+    if (!from || !to || typeof message === 'undefined' || message === null || message === '') {
+      return res.status(400).json({ message: 'from、to、message 為必填參數' });
+    }
+
+    if (typeof scentSelected === 'undefined' || scentSelected === null || scentSelected === '') {
+      return res.status(400).json({ message: 'scent_selected 為必填參數' });
+    }
+
+    const numericScent = Number(scentSelected);
+    if (!ALLOWED_SCENTS.includes(numericScent)) {
+      return res.status(400).json({ message: 'scent_selected 僅能為 1、2、3 其中之一' });
+    }
+
+    const printDataResult = parsePrintData(printDataRaw);
+    if (printDataResult.error) {
+      return res.status(400).json({ message: printDataResult.error });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ message: '請上傳圖片檔案（欄位名稱：image）' });
+    }
+
+    const session = await Session.findOne({ sessionId });
+    if (!session) {
+      return res.status(404).json({ message: '找不到對應 session，請先呼叫 /sessions/start' });
+    }
+
+    if (session.designStatus === 'completed') {
+      return res.status(409).json({ message: '此 session 已經完成提交' });
+    }
+
+    const domain = process.env.DOMAIN || 'http://localhost:3000';
+    const imageUrl = `${domain}/uploads/${req.file.filename}`;
+
+    session.from = from;
+    session.to = to;
+    session.message = String(message);
+    session.lang = lang || session.lang || 'zh';
+    session.scentSelected = numericScent;
+    session.printData = printDataResult.value;
+    session.imageUrl = imageUrl;
+    session.designStatus = 'completed';
+    await session.save();
+
+    return res.status(200).json({
       ...toSessionResponse(session),
-      share_url: shareUrl,
+      share_url: buildShareUrl(session.sessionId),
     });
   } catch (error) {
     return next(error);
@@ -135,37 +197,9 @@ const getSession = async (req, res, next) => {
   }
 };
 
-const updateDesignStatus = async (req, res, next) => {
-  try {
-    const { session_id: sessionId, design_status: designStatus } = req.body;
-
-    if (!sessionId) {
-      return res.status(400).json({ message: 'session_id 為必填參數' });
-    }
-
-    if (!designStatus || !ALLOWED_STATUS.includes(designStatus)) {
-      return res.status(400).json({
-        message: 'design_status 僅能為 incomplete 或 completed',
-      });
-    }
-
-    const session = await Session.findOne({ sessionId });
-    if (!session) {
-      return res.status(404).json({ message: '找不到對應 session' });
-    }
-
-    session.designStatus = designStatus;
-    await session.save();
-
-    return res.status(200).json(toSessionResponse(session));
-  } catch (error) {
-    return next(error);
-  }
-};
-
 module.exports = {
-  createSession,
+  startSession,
+  commitSession,
   getSession,
-  updateDesignStatus,
   toSessionResponse,
 };

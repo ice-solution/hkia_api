@@ -16,17 +16,17 @@ const sessionSchema = new Schema(
     },
     from: {
       type: String,
-      required: true,
+      default: null,
       trim: true,
     },
     to: {
       type: String,
-      required: true,
+      default: null,
       trim: true,
     },
     message: {
       type: String,
-      required: true,
+      default: null,
       trim: true,
     },
     lang: {
@@ -41,8 +41,11 @@ const sessionSchema = new Schema(
     },
     scentSelected: {
       type: Number,
-      enum: [1, 2, 3],
-      required: true,
+      default: null,
+      validate: {
+        validator: (value) => value === null || value === undefined || [1, 2, 3].includes(value),
+        message: 'scentSelected 僅能為 1、2、3',
+      },
     },
     designStatus: {
       type: String,

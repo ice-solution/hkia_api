@@ -7,7 +7,7 @@
 	},
 	"item": [
 		{
-			"name": "建立 Session",
+			"name": "Start Session",
 			"request": {
 				"method": "POST",
 				"header": [
@@ -18,7 +18,71 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"from\": \"user@example.com\",\n  \"to\": \"recipient@example.com\",\n  \"message\": \"Happy Birthday\",\n  \"lang\": \"zh\",\n  \"scent_selected\": 1,\n  \"device_id\": \"device-abc-123\",\n  \"location\": \"HKIA T1\",\n  \"design_status\": \"incomplete\",\n  \"print_data\": {\n    \"template\": \"default\",\n    \"copies\": 1\n  }\n}"
+					"raw": "{\n  \"device_id\": \"device-abc-123\",\n  \"location\": \"HKIA T1\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/sessions/start",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"sessions",
+						"start"
+					]
+				},
+				"description": "遊戲開始時建立 incomplete session。只需要 device_id、location。回傳 session_id。"
+			},
+			"response": []
+		},
+		{
+			"name": "Commit Session（含圖片）",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "session_id",
+							"value": "{{session_id}}",
+							"type": "text"
+						},
+						{
+							"key": "from",
+							"value": "user@example.com",
+							"type": "text"
+						},
+						{
+							"key": "to",
+							"value": "recipient@example.com",
+							"type": "text"
+						},
+						{
+							"key": "message",
+							"value": "Happy Birthday",
+							"type": "text"
+						},
+						{
+							"key": "lang",
+							"value": "zh",
+							"type": "text"
+						},
+						{
+							"key": "scent_selected",
+							"value": "1",
+							"type": "text"
+						},
+						{
+							"key": "print_data",
+							"value": "{\"template\":\"default\",\"copies\":1}",
+							"type": "text"
+						},
+						{
+							"key": "image",
+							"type": "file",
+							"src": []
+						}
+					]
 				},
 				"url": {
 					"raw": "{{base_url}}/sessions",
@@ -29,7 +93,7 @@
 						"sessions"
 					]
 				},
-				"description": "遊戲開始時建立 session。design_status 預設 incomplete。回傳 session_id、reference_no、share_url 等。"
+				"description": "最終提交：帶 start 時的 session_id + 資料 + 圖片。成功後自動 design_status = completed。"
 			},
 			"response": []
 		},
@@ -51,68 +115,7 @@
 						}
 					]
 				},
-				"description": "透過 session_id 查詢完整 session 資料（含 image_url，方便 QR / admin 使用）"
-			},
-			"response": []
-		},
-		{
-			"name": "更新 Design Status",
-			"request": {
-				"method": "PATCH",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"design_status\": \"completed\"\n}"
-				},
-				"url": {
-					"raw": "{{base_url}}/sessions/status",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"sessions",
-						"status"
-					]
-				},
-				"description": "玩家完成整個流程後，client 送回 completed；中途離開則保持 incomplete"
-			},
-			"response": []
-		},
-		{
-			"name": "上傳圖片",
-			"request": {
-				"method": "POST",
-				"header": [],
-				"body": {
-					"mode": "formdata",
-					"formdata": [
-						{
-							"key": "session_id",
-							"value": "{{session_id}}",
-							"type": "text"
-						},
-						{
-							"key": "image",
-							"type": "file",
-							"src": []
-						}
-					]
-				},
-				"url": {
-					"raw": "{{base_url}}/upload",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"upload"
-					]
-				},
-				"description": "上傳圖片（multipart field: image），回傳 image_url 並寫入對應 session"
+				"description": "透過 session_id 查詢完整 session 資料"
 			},
 			"response": []
 		},
@@ -231,7 +234,7 @@
 	"variable": [
 		{
 			"key": "base_url",
-			"value": "http://localhost:3000",
+			"value": "http://localhost:5779",
 			"type": "string"
 		},
 		{
