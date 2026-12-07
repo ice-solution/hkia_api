@@ -14,6 +14,8 @@ HKIA Session API：建立可分享的 design session、追蹤完成狀態，並�
    - `PORT`：API 監聽 port，預設 `3000`
    - `MONGODB_URI`：MongoDB 連線字串
    - `DOMAIN`：對外網域（用於 `share_url` / `image_url`）
+   - `ADMIN_USERNAME` / `ADMIN_PASSWORD`：Admin 登入帳密
+   - `JWT_SECRET`：Admin JWT 密鑰
 
 ## 啟動
 
@@ -22,7 +24,8 @@ npm install
 npm run dev
 ```
 
-圖片會儲存在專案根目錄 `uploads/`。Production 可將此目錄 mount 到 bucket。
+- Admin Panel：`http://localhost:{PORT}/admin/`
+- 圖片會儲存在專案根目錄 `uploads/`。Production 可將此目錄 mount 到 bucket。
 
 ## API 說明
 
@@ -80,6 +83,18 @@ npm run dev
 - **Response**：回傳 `image_url`，並寫入該 session
 
 靜態檔案路徑：`GET /uploads/{filename}`
+
+## Admin Panel
+
+- 登入頁：`/admin/`
+- Dashboard：每日玩家人數（device_id 去重）、場次、香味 1–3 趨勢圖（7 / 14 / 30 日，香港時區）
+- Search：按日期／狀態／香味／關鍵字查每日 record
+
+### Admin API
+
+- `POST /api/admin/login` → `{ username, password }` → JWT
+- `GET /api/admin/dashboard?range=7|14|30`（需 Bearer token）
+- `GET /api/admin/sessions?date=&q=&design_status=&scent_selected=&page=&limit=`（需 Bearer token）
 
 ## Postman 測試
 

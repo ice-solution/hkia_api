@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HKIA Admin 登入</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./css/admin.css" />
+  </head>
+  <body>
+    <div class="login-page">
+      <form class="login-card" id="loginForm">
+        <div>
+          <h1>HKIA Admin</h1>
+          <p>登入後可查看每日遊玩趨勢與記錄</p>
+        </div>
+        <label>
+          <span class="muted">Username</span>
+          <input name="username" autocomplete="username" required />
+        </label>
+        <label>
+          <span class="muted">Password</span>
+          <input name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <div class="error" id="error"></div>
+        <button type="submit">登入</button>
+      </form>
+    </div>
+    <script src="./js/auth.js"></script>
+    <script>
+      if (AdminAuth.getToken()) {
+        window.location.href = './dashboard.html';
+      }
+
+      document.getElementById('loginForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const errorEl = document.getElementById('error');
+        errorEl.textContent = '';
+        const form = new FormData(event.target);
+        try {
+          const data = await AdminAuth.api('/login', {
+            method: 'POST',
+            body: JSON.stringify({
+              username: form.get('username'),
+              password: form.get('password'),
+            }),
+          });
+          AdminAuth.setToken(data.token);
+          window.location.href = './dashboard.html';
+        } catch (error) {
+          errorEl.textContent = error.message;
+        }
+      });
+    </script>
+  </body>
+</html>

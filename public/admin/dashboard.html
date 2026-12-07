@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard · HKIA Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./css/admin.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <strong>HKIA Admin</strong>
+          <span>Session Dashboard</span>
+        </div>
+        <nav class="nav">
+          <a class="active" href="./dashboard.html">Dashboard</a>
+          <a href="./search.html">Search Records</a>
+        </nav>
+        <button class="logout" type="button" onclick="AdminAuth.logout()">登出</button>
+      </aside>
+
+      <main class="main">
+        <div class="topbar">
+          <div>
+            <h1>Dashboard</h1>
+            <p>每日玩家人數、場次與香味選擇趨勢（香港日）</p>
+          </div>
+        </div>
+
+        <section class="cards">
+          <article class="card">
+            <div class="label">玩家人數</div>
+            <div class="value" id="totalPlayers">0</div>
+            <div class="hint">以 device_id 去重</div>
+          </article>
+          <article class="card">
+            <div class="label">總場次</div>
+            <div class="value" id="totalSessions">0</div>
+            <div class="hint">期間內建立 session</div>
+          </article>
+          <article class="card">
+            <div class="label">完成數</div>
+            <div class="value" id="totalCompleted">0</div>
+            <div class="hint">design_status = completed</div>
+          </article>
+          <article class="card">
+            <div class="label">最多人玩</div>
+            <div class="value" id="topScent">—</div>
+            <div class="hint" id="topScentHint">香味統計</div>
+          </article>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>趨勢圖</h2>
+              <p id="rangeLabel">範圍：—</p>
+            </div>
+            <div class="range-tabs" id="rangeTabs">
+              <button type="button" data-range="7" class="active">7日</button>
+              <button type="button" data-range="14">14日</button>
+              <button type="button" data-range="30">30日</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./js/auth.js"></script>
+    <script src="./js/dashboard.js"></script>
+  </body>
+</html>

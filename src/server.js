@@ -4,6 +4,7 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 const sessionRoutes = require('./routes/sessionRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 dotenv.config();
 
@@ -24,6 +25,8 @@ app.use(cors({
 
 app.use(express.json());
 app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+app.use('/admin', express.static(path.join(process.cwd(), 'public/admin')));
+app.use('/api/admin', adminRoutes);
 app.use(sessionRoutes);
 
 app.use((err, req, res, next) => {
@@ -41,6 +44,7 @@ const bootstrap = async () => {
   await connectDB();
   app.listen(port, () => {
     console.log(`Server running on port ${port}`);
+    console.log(`Admin panel: http://localhost:${port}/admin/`);
   });
 };
 

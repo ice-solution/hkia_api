@@ -115,6 +115,117 @@
 				"description": "上傳圖片（multipart field: image），回傳 image_url 並寫入對應 session"
 			},
 			"response": []
+		},
+		{
+			"name": "Admin 登入",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"username\": \"admin\",\n  \"password\": \"changeme\"\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/admin/login",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"admin",
+						"login"
+					]
+				},
+				"description": "Admin 登入，取得 JWT token"
+			},
+			"response": []
+		},
+		{
+			"name": "Admin Dashboard",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/admin/dashboard?range=7",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"admin",
+						"dashboard"
+					],
+					"query": [
+						{
+							"key": "range",
+							"value": "7"
+						}
+					]
+				},
+				"description": "Dashboard 趨勢資料（7 / 14 / 30 日）"
+			},
+			"response": []
+		},
+		{
+			"name": "Admin Search Sessions",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_token}}"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/admin/sessions?date=&q=&design_status=&scent_selected=&page=1&limit=20",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"admin",
+						"sessions"
+					],
+					"query": [
+						{
+							"key": "date",
+							"value": ""
+						},
+						{
+							"key": "q",
+							"value": ""
+						},
+						{
+							"key": "design_status",
+							"value": ""
+						},
+						{
+							"key": "scent_selected",
+							"value": ""
+						},
+						{
+							"key": "page",
+							"value": "1"
+						},
+						{
+							"key": "limit",
+							"value": "20"
+						}
+					]
+				},
+				"description": "搜尋每日 session records"
+			},
+			"response": []
 		}
 	],
 	"variable": [
@@ -125,6 +236,11 @@
 		},
 		{
 			"key": "session_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "admin_token",
 			"value": "",
 			"type": "string"
 		}
