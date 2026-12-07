@@ -1,11 +1,13 @@
 const express = require('express');
-const { createSession, markSessionSent, markSessionUsed } = require('../controllers/sessionController');
+const { createSession, getSession, updateDesignStatus } = require('../controllers/sessionController');
+const { uploadImage } = require('../controllers/uploadController');
+const upload = require('../middleware/upload');
 
 const router = express.Router();
 
 router.post('/sessions', createSession);
-router.post('/sessions/sent', markSessionSent);
-router.get('/', markSessionUsed);
+router.patch('/sessions/status', updateDesignStatus);
+router.get('/', getSession);
+router.post('/upload', upload.single('image'), uploadImage);
 
 module.exports = router;
-

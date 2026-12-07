@@ -18,7 +18,7 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"from\": \"user@example.com\",\n  \"to\": \"recipient@example.com\",\n  \"message\": 1,\n  \"lang\": \"zh\"\n}"
+					"raw": "{\n  \"from\": \"user@example.com\",\n  \"to\": \"recipient@example.com\",\n  \"message\": \"Happy Birthday\",\n  \"lang\": \"zh\",\n  \"scent_selected\": 1,\n  \"device_id\": \"device-abc-123\",\n  \"location\": \"HKIA T1\",\n  \"design_status\": \"incomplete\",\n  \"print_data\": {\n    \"template\": \"default\",\n    \"copies\": 1\n  }\n}"
 				},
 				"url": {
 					"raw": "{{base_url}}/sessions",
@@ -29,40 +29,12 @@
 						"sessions"
 					]
 				},
-				"description": "建立一個新的 session，需要提供 from、to 和 message (1, 2, 或 3)。lang 為可選參數，預設為 'zh'。返回 session_id, share_url, lang, from, to"
+				"description": "遊戲開始時建立 session。design_status 預設 incomplete。回傳 session_id、reference_no、share_url 等。"
 			},
 			"response": []
 		},
 		{
-			"name": "標記 Session 為已發送",
-			"request": {
-				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					}
-				],
-				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"session_id\": \"{{session_id}}\"\n}"
-				},
-				"url": {
-					"raw": "{{base_url}}/sessions/sent",
-					"host": [
-						"{{base_url}}"
-					],
-					"path": [
-						"sessions",
-						"sent"
-					]
-				},
-				"description": "透過 session_id 標記該 session 為已發送 (sent = 1)"
-			},
-			"response": []
-		},
-		{
-			"name": "標記 Session 為已使用",
+			"name": "查詢 Session",
 			"request": {
 				"method": "GET",
 				"header": [],
@@ -75,18 +47,18 @@
 						{
 							"key": "session_id",
 							"value": "{{session_id}}",
-							"description": "要標記為已使用的 session ID"
+							"description": "要查詢的 session ID"
 						}
 					]
 				},
-				"description": "透過 session_id 查詢並標記該 session 為已使用 (used = 1)。返回 from, to, message, lang, sent, used"
+				"description": "透過 session_id 查詢完整 session 資料（含 image_url，方便 QR / admin 使用）"
 			},
 			"response": []
 		},
 		{
-			"name": "建立 Session (message = 2)",
+			"name": "更新 Design Status",
 			"request": {
-				"method": "POST",
+				"method": "PATCH",
 				"header": [
 					{
 						"key": "Content-Type",
@@ -95,45 +67,52 @@
 				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n  \"from\": \"user@example.com\",\n  \"to\": \"recipient@example.com\",\n  \"message\": 2,\n  \"lang\": \"en\"\n}"
+					"raw": "{\n  \"session_id\": \"{{session_id}}\",\n  \"design_status\": \"completed\"\n}"
 				},
 				"url": {
-					"raw": "{{base_url}}/sessions",
+					"raw": "{{base_url}}/sessions/status",
 					"host": [
 						"{{base_url}}"
 					],
 					"path": [
-						"sessions"
+						"sessions",
+						"status"
 					]
 				},
-				"description": "建立一個 message = 2 的 session"
+				"description": "玩家完成整個流程後，client 送回 completed；中途離開則保持 incomplete"
 			},
 			"response": []
 		},
 		{
-			"name": "建立 Session (message = 3)",
+			"name": "上傳圖片",
 			"request": {
 				"method": "POST",
-				"header": [
-					{
-						"key": "Content-Type",
-						"value": "application/json"
-					}
-				],
+				"header": [],
 				"body": {
-					"mode": "raw",
-					"raw": "{\n  \"from\": \"user@example.com\",\n  \"to\": \"recipient@example.com\",\n  \"message\": 3,\n  \"lang\": \"zh\"\n}"
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "session_id",
+							"value": "{{session_id}}",
+							"type": "text"
+						},
+						{
+							"key": "image",
+							"type": "file",
+							"src": []
+						}
+					]
 				},
 				"url": {
-					"raw": "{{base_url}}/sessions",
+					"raw": "{{base_url}}/upload",
 					"host": [
 						"{{base_url}}"
 					],
 					"path": [
-						"sessions"
+						"upload"
 					]
 				},
-				"description": "建立一個 message = 3 的 session"
+				"description": "上傳圖片（multipart field: image），回傳 image_url 並寫入對應 session"
 			},
 			"response": []
 		}
@@ -151,4 +130,3 @@
 		}
 	]
 }
-

@@ -8,6 +8,12 @@ const sessionSchema = new Schema(
       unique: true,
       index: true,
     },
+    referenceNo: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true,
+    },
     from: {
       type: String,
       required: true,
@@ -19,28 +25,51 @@ const sessionSchema = new Schema(
       trim: true,
     },
     message: {
-      type: Number,
-      enum: [1, 2, 3, 4, 5],
+      type: String,
       required: true,
+      trim: true,
     },
     lang: {
       type: String,
       default: 'zh',
       trim: true,
     },
-    sentFlag: {
-      type: Number,
-      enum: [0, 1],
-      default: 0,
+    designDateTime: {
+      type: Date,
+      required: true,
+      default: Date.now,
     },
-    usedFlag: {
+    scentSelected: {
       type: Number,
-      enum: [0, 1],
-      default: 0,
+      enum: [1, 2, 3],
+      required: true,
+    },
+    designStatus: {
+      type: String,
+      enum: ['incomplete', 'completed'],
+      default: 'incomplete',
+    },
+    deviceId: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    location: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    imageUrl: {
+      type: String,
+      default: null,
+      trim: true,
+    },
+    printData: {
+      type: Schema.Types.Mixed,
+      default: null,
     },
   },
   { timestamps: true }
 );
 
 module.exports = model('Session', sessionSchema);
-

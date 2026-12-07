@@ -1,6 +1,6 @@
 # Session API 服務
 
-此專案提供兩個簡單的 API 端點，使用 MongoDB 儲存 session 狀態。
+HKIA Session API：建立可分享的 design session、追蹤完成狀態，並支援圖片上傳。
 
 ## 需求
 
@@ -13,6 +13,7 @@
 2. 設定下列環境變數：
    - `PORT`：API 監聽 port，預設 `3000`
    - `MONGODB_URI`：MongoDB 連線字串
+   - `DOMAIN`：對外網域（用於 `share_url` / `image_url`）
 
 ## 啟動
 
@@ -21,9 +22,11 @@ npm install
 npm run dev
 ```
 
+圖片會儲存在專案根目錄 `uploads/`。Production 可將此目錄 mount 到 bucket。
+
 ## API 說明
 
-### 1. 建立 Session
+### 1. 建立 Session（遊戲開始）
 
 - **Method**: `POST /sessions`
 - **Body**:
@@ -31,47 +34,53 @@ npm run dev
   {
     "from": "sender",
     "to": "receiver",
-    "message": 1
+    "message": "任意文字",
+    "lang": "zh",
+    "scent_selected": 1,
+    "device_id": "device-abc-123",
+    "location": "HKIA T1",
+    "design_status": "incomplete",
+    "print_data": {
+      "template": "default",
+      "copies": 1
+    }
   }
   ```
-- **Response**:
-  ```json
-  {
-    "session_id": "自動產生的 ID",
-    "sent": 0,
-    "used": 0
-  }
-  ```
+- **說明**：
+  - `message` 為字串
+  - `scent_selected` 僅能 `1` / `2` / `3`
+  - `design_status` 可省略，預設 `incomplete`
+  - `print_data` 必填，必須為 JSON object
+  - `reference_no`、`design_date_time`（GMT+8）由 server 自動產生
 
-### 2. 使用 Session
+### 2. 查詢 Session
 
 - **Method**: `GET /?session_id={SESSION_ID}`
-- **說明**：若查到對應 session，會將 `used` 欄位更新為 `1`。
+- **說明**：回傳完整 session（含 `image_url`，方便 admin / QR 取圖）
+
+### 3. 更新 Design Status
+
+- **Method**: `PATCH /sessions/status`
+- **Body**:
+  ```json
+  {
+    "session_id": "...",
+    "design_status": "completed"
+  }
+  ```
+- **說明**：玩家完成流程後送 `completed`；中途離開則保持 `incomplete`
+
+### 4. 上傳圖片
+
+- **Method**: `POST /upload`
+- **Content-Type**: `multipart/form-data`
+- **Fields**:
+  - `session_id`（text）
+  - `image`（file，jpeg/png/webp/gif，上限 10MB）
+- **Response**：回傳 `image_url`，並寫入該 session
+
+靜態檔案路徑：`GET /uploads/{filename}`
 
 ## Postman 測試
 
-專案內包含 Postman collection 檔案：`hkia_api.postman_collection.json`
-
-### 匯入方式
-
-1. 開啟 Postman
-2. 點擊左上角 **Import** 按鈕
-3. 選擇 `hkia_api.postman_collection.json` 檔案
-4. Collection 匯入後，你會看到以下請求：
-   - **建立 Session** - 建立 message = 1 的 session
-   - **建立 Session (message = 2)** - 建立 message = 2 的 session
-   - **建立 Session (message = 3)** - 建立 message = 3 的 session
-   - **標記 Session 為已使用** - 透過 session_id 標記為已使用
-
-### 使用變數
-
-Collection 包含兩個環境變數：
-- `base_url`：預設為 `http://localhost:3000`，可依你的環境調整
-- `session_id`：建立 session 後，可手動設定此變數以便後續測試
-
-### 測試流程
-
-1. 執行「建立 Session」請求，複製回傳的 `session_id`
-2. 在 Postman 的 Collection Variables 中設定 `session_id` 變數
-3. 執行「標記 Session 為已使用」請求，確認 `used` 欄位變為 `1`
-
+匯入 `hkia_api.postman_collection.json` 即可測試以上端點。
