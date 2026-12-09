@@ -10,8 +10,10 @@ const sessionSchema = new Schema(
     },
     referenceNo: {
       type: String,
-      required: true,
+      default: null,
+      uppercase: true,
       unique: true,
+      sparse: true,
       index: true,
     },
     from: {

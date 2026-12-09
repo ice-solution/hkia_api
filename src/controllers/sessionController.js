@@ -51,16 +51,13 @@ const parsePrintData = (raw) => {
   return { error: 'print_data 必須為 JSON object' };
 };
 
-const createSessionWithUniqueRef = async (payload) => {
-  let session = null;
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+const assignUniqueReferenceNo = async (session) => {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
     const referenceNo = generateReferenceNo();
+    session.referenceNo = referenceNo;
     try {
-      session = await Session.create({
-        ...payload,
-        referenceNo,
-      });
-      break;
+      await session.save();
+      return referenceNo;
     } catch (error) {
       if (error.code === 11000 && error.keyPattern?.referenceNo) {
         continue;
@@ -68,7 +65,7 @@ const createSessionWithUniqueRef = async (payload) => {
       throw error;
     }
   }
-  return session;
+  return null;
 };
 
 /** 遊戲開始：只收 device_id + location，建立 incomplete session */
@@ -81,18 +78,15 @@ const startSession = async (req, res, next) => {
     }
 
     const sessionId = crypto.randomUUID().replace(/-/g, '');
-    const session = await createSessionWithUniqueRef({
+    const session = await Session.create({
       sessionId,
       deviceId,
       location,
       lang: lang || 'zh',
       designDateTime: new Date(),
       designStatus: 'incomplete',
+      referenceNo: null,
     });
-
-    if (!session) {
-      return res.status(500).json({ message: '無法產生唯一 Reference No.，請再試一次' });
-    }
 
     return res.status(201).json({
       session_id: session.sessionId,
@@ -110,7 +104,7 @@ const startSession = async (req, res, next) => {
 
 /**
  * 最終提交：帶 start 時的 session_id + 其餘欄位 + 圖片
- * 成功後自動 design_status = completed
+ * 成功後自動 design_status = completed，並生成 6 位大寫 reference_no
  */
 const commitSession = async (req, res, next) => {
   try {
@@ -171,7 +165,11 @@ const commitSession = async (req, res, next) => {
     session.imageUrl = imageUrl;
     session.designStatus = 'completed';
     session.printStatus = 'pending';
-    await session.save();
+
+    const referenceNo = await assignUniqueReferenceNo(session);
+    if (!referenceNo) {
+      return res.status(500).json({ message: '無法產生唯一 Reference No.，請再試一次' });
+    }
 
     const payload = toSessionResponse(session);
     emitPrintJob(session.location, payload);

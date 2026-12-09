@@ -1,3 +1,5 @@
+const crypto = require('crypto');
+
 const HKT = 'Asia/Hong_Kong';
 
 const getHktParts = (date = new Date()) => {
@@ -28,11 +30,15 @@ const formatHktIso = (date = new Date()) => {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}+08:00`;
 };
 
-/** Readable unique ref, e.g. R20261207-145123-3847 */
+/** 6-char uppercase alphanumeric, e.g. ABC123 */
 const generateReferenceNo = () => {
-  const p = getHktParts();
-  const suffix = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
-  return `R${p.year}${p.month}${p.day}-${p.hour}${p.minute}${p.second}-${suffix}`;
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const bytes = crypto.randomBytes(6);
+  let result = '';
+  for (let i = 0; i < 6; i += 1) {
+    result += chars[bytes[i] % chars.length];
+  }
+  return result;
 };
 
 module.exports = {

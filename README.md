@@ -35,6 +35,7 @@ npm run dev
    session_id + from/to/message/scent_selected/print_data + image
    → design_status=completed
    → print_status=pending
+   → 隨機生成 reference_no（6 位大寫英數，例如 ABC123）回傳 client
    → 自動推送 WS event: print_job（完整 session object）
 
 3. Printer device
