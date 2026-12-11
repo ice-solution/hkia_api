@@ -85,12 +85,11 @@ const startSession = async (req, res, next) => {
       lang: lang || 'zh',
       designDateTime: new Date(),
       designStatus: 'incomplete',
-      referenceNo: null,
     });
 
     return res.status(201).json({
       session_id: session.sessionId,
-      reference_no: session.referenceNo,
+      reference_no: session.referenceNo || null,
       design_status: session.designStatus,
       device_id: session.deviceId,
       location: session.location,

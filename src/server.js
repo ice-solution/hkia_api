@@ -5,6 +5,8 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const { Server } = require('socket.io');
 const connectDB = require('./config/db');
+const ensureSessionIndexes = require('./config/ensureIndexes');
+const Session = require('./models/session');
 const sessionRoutes = require('./routes/sessionRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const printQueueRoutes = require('./routes/printQueueRoutes');
@@ -52,6 +54,7 @@ app.use((err, req, res, next) => {
 
 const bootstrap = async () => {
   await connectDB();
+  await ensureSessionIndexes(Session);
   server.listen(port, () => {
     console.log(`Server running on port ${port}`);
     console.log(`Admin panel: http://localhost:${port}/admin/`);

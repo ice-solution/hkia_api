@@ -8,13 +8,11 @@ const sessionSchema = new Schema(
       unique: true,
       index: true,
     },
+    // Start 時唔寫呢個 field；Commit 先生成。
+    // unique + partialFilter：只對真正有字串嘅 referenceNo 做唯一約束。
     referenceNo: {
       type: String,
-      default: null,
       uppercase: true,
-      unique: true,
-      sparse: true,
-      index: true,
     },
     from: {
       type: String,
